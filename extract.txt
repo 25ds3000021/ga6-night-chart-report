@@ -1,0 +1,14 @@
+How the values were extracted (repeatable by another agent)
+
+1. Open the GA6 page while signed in, find question "The chart without a CSV", and open "Open your chart" while the chart is open.
+2. The chart page embeds its data in a module script:  const {type,points}={...}
+   Each point has: label (D01..D12), bucket (bar height, ~value/5000), image (PNG data URL showing the exact value in digits).
+   The <select> switches Week 1 (D01-D06) / Week 2 (D07-D12); report both weeks.
+3. Script (run in the browser console on the chart page):
+     const s=[...document.scripts].map(x=>x.textContent).find(t=>t.includes('const {type,points}'));
+     const o=JSON.parse(s.match(/const \{type,points\}=(\{.*?\});\n/s)[1]);
+     o.points.forEach(p=>console.log(p.label,p.bucket,p.image));
+4. Decode each PNG (base64) and read the 5 digits (pixel font; upscale e.g. `sips -z 198 576 Dxx.png` to read).
+5. Sanity check: round(value/5000) must equal bucket for every date (all 12 matched).
+6. Write report.json: {"assignment":"<ID on chart>","values":{"D01":...,"D12":...}}, commit README.md, extract.txt, report.json together, and submit the permalink
+   https://github.com/<user>/<repo>/blob/<full-commit-sha>/report.json
